@@ -42,7 +42,7 @@ jobs:
           # --- обычные настройки: меняй прямо здесь ---
           GAME: "rs2vietnam"                 # 'squad' или 'rs2vietnam'
           NOTIFY_ON_LEAVE: "true"       # "true" - писать о выходе игрока, "false" - не писать
-          TIMEZONE: "UTC"               # например "Europe/Moscow" или "Europe/Berlin"
+          TIMEZONE: "Europe/Samara"               # например "Europe/Moscow" или "Europe/Berlin"
           # --- служебное ---
           SEND_TEST: ${{ github.event.inputs.send_test }}
         run: python tracker.py
