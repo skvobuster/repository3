@@ -1,0 +1,61 @@
+name: Check player
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"      # каждые 5 минут (GitHub может задерживать запуск)
+  workflow_dispatch:           # кнопка "Run workflow" для ручного запуска
+    inputs:
+      send_test:
+        description: "Отправить тестовое сообщение в Telegram"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write              # нужно, чтобы сохранять state.json в репозиторий
+
+concurrency:
+  group: check-player          # два запуска одновременно не пересекутся
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Run tracker
+        env:
+          # --- секреты (Settings -> Secrets and variables -> Actions) ---
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TARGET_NICKNAME: ${{ secrets.TARGET_NICKNAME }}
+          # --- обычные настройки: меняй прямо здесь ---
+          GAME: "squad"                 # 'squad' или 'rs2vietnam'
+          NOTIFY_ON_LEAVE: "true"       # "true" - писать о выходе игрока, "false" - не писать
+          TIMEZONE: "UTC"               # например "Europe/Moscow" или "Europe/Berlin"
+          # --- служебное ---
+          SEND_TEST: ${{ github.event.inputs.send_test }}
+        run: python tracker.py
+
+      - name: Save state
+        run: |
+          if [ -n "$(git status --porcelain state.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add state.json
+            git commit -m "Update player state"
+            git pull --rebase
+            git push
+          else
+            echo "Состояние не изменилось - коммит не нужен."
+          fi
